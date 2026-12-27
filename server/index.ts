@@ -40,19 +40,17 @@ const allowedOrigins = Array.from(new Set([
 console.log('[CORS] Allowed origins:', allowedOrigins);
 
 // Middleware
-app.use(cors({
-    origin: (origin, callback) => {
-        if (!origin) {
-            return callback(null, true);
-        }
+app.use(cors((req, callback) => {
+    const { origin, host } = req.headers;
 
-        if (allowedOrigins.includes(origin) || origin.startsWith('http://localhost:')) {
-            return callback(null, true);
-        }
+    // The website this server serves itself, whatever address it is opened at.
+    const isOwnWebsite = origin === `http://${host}` || origin === `https://${host}`;
 
-        return callback(new Error(`CORS blocked for origin: ${origin}`));
-    },
-    credentials: true,
+    if (!origin || isOwnWebsite || allowedOrigins.includes(origin) || origin.startsWith('http://localhost:')) {
+        return callback(null, { origin: true, credentials: true });
+    }
+
+    return callback(new Error(`CORS blocked for origin: ${origin}`));
 }));
 app.use(express.json({ limit: '15mb' }));
 app.use(express.urlencoded({ extended: true, limit: '15mb' }));
