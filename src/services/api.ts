@@ -1,6 +1,8 @@
 import axios from 'axios';
 
-const API_URL = 'http://localhost:5000/api';
+// The Docker build sets VITE_API_URL to "/api", because there the server and the
+// website share one address. While developing, the server is on port 5000.
+const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:5000/api';
 
 // Create axios instance with defaults
 const api = axios.create({

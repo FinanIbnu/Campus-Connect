@@ -1,3 +1,5 @@
+import fs from 'fs';
+import path from 'path';
 import express from 'express';
 import cors from 'cors';
 import cookieParser from 'cookie-parser';
@@ -18,9 +20,6 @@ import {
 
 // Load env vars
 dotenv.config();
-
-// Connect to database
-connectDB();
 
 const app = express();
 
@@ -76,6 +75,21 @@ app.get('/api/health', (req, res) => {
     res.json({ status: 'ok', timestamp: new Date().toISOString() });
 });
 
+// In the Docker container, this server also serves the built website. While
+// developing there is usually no "dist" folder, and Vite serves it instead.
+const websiteFolder = path.resolve('dist');
+if (fs.existsSync(websiteFolder)) {
+    app.use(express.static(websiteFolder));
+
+    // Addresses such as /events belong to React, so send them the website too.
+    app.use((req, res, next) => {
+        if (req.method !== 'GET' || req.path.startsWith('/api')) {
+            return next();
+        }
+        res.sendFile(path.join(websiteFolder, 'index.html'));
+    });
+}
+
 // Error handling middleware
 app.use((err: any, req: express.Request, res: express.Response, next: express.NextFunction) => {
     console.error(err.stack);
@@ -103,8 +117,12 @@ app.use((req, res) => {
 
 const PORT = process.env.PORT || 5000;
 
-app.listen(PORT, () => {
-    console.log(`Server running on port ${PORT}`);
+// Connect to the database first. If that fails, the app stops with an error
+// instead of looking healthy while every request fails.
+connectDB().then(() => {
+    app.listen(PORT, () => {
+        console.log(`Server running on port ${PORT}`);
+    });
 });
 
 export default app;
