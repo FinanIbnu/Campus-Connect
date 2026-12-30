@@ -7,12 +7,10 @@ export const useAuth = () => {
     const { user, isLoading, setUser, setLoading, logout: storeLogout } = useAuthStore();
 
     const refreshUser = useCallback(async () => {
-        if (AuthService.isAuthenticated()) {
-            const currentUser = await AuthService.getCurrentUser();
-            if (currentUser) {
-                setUser(currentUser as User);
-            }
-        }
+        // Without a valid login, forget the remembered user too. Otherwise the
+        // pages and this check keep hiding and showing each other forever.
+        const currentUser = await AuthService.getCurrentUser();
+        setUser(currentUser as User | null);
     }, [setUser]);
 
     useEffect(() => {
