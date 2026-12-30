@@ -9,6 +9,8 @@ import { AppLogo } from '../components/ui/AppLogo';
 import { motion } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
 import { AuthService } from '../services/auth';
+import { useAuthStore } from '../store/authStore';
+import type { User } from '../types';
 
 const authSchema = z.object({
     email: z.string().email('Invalid email address'),
@@ -23,6 +25,7 @@ export const LoginPage = () => {
     const [isLogin, setIsLogin] = useState(true);
     const [isLoading, setIsLoading] = useState(false);
     const navigate = useNavigate();
+    const setUser = useAuthStore((state) => state.setUser);
 
     const { register, handleSubmit, formState: { errors } } = useForm<AuthFormData>({
         resolver: zodResolver(authSchema)
@@ -31,16 +34,18 @@ export const LoginPage = () => {
     const onSubmit = async (data: AuthFormData) => {
         setIsLoading(true);
         try {
+            let user: User;
             if (isLogin) {
-                await AuthService.login(data.email, data.password);
+                user = await AuthService.login(data.email, data.password);
             } else {
-                await AuthService.signUp(
+                user = await AuthService.signUp(
                     data.email,
                     data.password,
                     data.name || '',
                     data.department || ''
                 );
             }
+            setUser(user);
             navigate('/');
         } catch (error: any) {
             alert(error.message || 'Authentication failed');
